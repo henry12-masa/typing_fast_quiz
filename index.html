@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>タイピング速度予測クイズ</title>
+
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8398161859137802"
+ crossorigin="anonymous"></script>
+
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,sans-serif;background:linear-gradient(135deg,#0f172a,#312e81);color:#fff}
+header{text-align:center;padding:28px 14px;background:linear-gradient(135deg,#6366f1,#8b5cf6)}
+h1{margin:0;font-size:30px}
+p{line-height:1.7}
+.ad{max-width:900px;margin:16px auto;padding:10px;background:#ffffff12;border-radius:16px}
+.wrap{max-width:900px;margin:auto;padding:16px}
+.card{background:#fff;color:#111827;border-radius:24px;padding:24px;box-shadow:0 20px 40px #0006}
+.info{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:15px}
+.badge{background:#ede9fe;color:#4c1d95;padding:8px 13px;border-radius:999px;font-weight:800}
+.question{font-size:22px;font-weight:900;line-height:1.6;margin:18px 0}
+.sample{background:#f3f4f6;border-left:6px solid #8b5cf6;padding:16px;border-radius:14px;font-size:18px;line-height:1.7;margin:14px 0}
+.choices{display:grid;gap:12px}
+.choice{border:2px solid #ddd;background:#f9fafb;padding:15px;border-radius:16px;font-size:16px;cursor:pointer;text-align:left}
+.choice:hover{background:#eef2ff;border-color:#6366f1}
+.correct{background:#dcfce7!important;border-color:#22c55e!important}
+.wrong{background:#fee2e2!important;border-color:#ef4444!important}
+.explain{display:none;margin-top:18px;background:#f3f4f6;border-radius:14px;padding:16px;line-height:1.7}
+.progress{height:12px;background:#e5e7eb;border-radius:999px;overflow:hidden;margin:16px 0}
+.bar{height:100%;width:0%;background:linear-gradient(90deg,#6366f1,#8b5cf6)}
+.result{text-align:center;display:none}
+.restart{border:0;background:#6366f1;color:#fff;padding:14px 24px;border-radius:999px;font-weight:900;font-size:16px;cursor:pointer}
+footer{text-align:center;color:#ddd;padding:28px}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h1>タイピング速度予測クイズ</h1>
+  <p>文章の長さ・難しさから「何秒で打てそうか」を予測するクイズ</p>
+</header>
+
+<div class="ad">
+  <!-- UIゲーム -->
+  <ins class="adsbygoogle"
+       style="display:block"
+       data-ad-client="ca-pub-8398161859137802"
+       data-ad-slot="6325875393"
+       data-ad-format="auto"
+       data-full-width-responsive="true"></ins>
+  <script>
+       (adsbygoogle = window.adsbygoogle || []).push({});
+  </script>
+</div>
+
+<div class="wrap">
+  <div class="card" id="quizCard">
+    <div class="info">
+      <div class="badge" id="count">1 / 30</div>
+      <div class="badge" id="score">正解 0</div>
+    </div>
+
+    <div class="progress"><div class="bar" id="bar"></div></div>
+
+    <div class="question" id="question"></div>
+    <div class="sample" id="sample"></div>
+    <div class="choices" id="choices"></div>
+    <div class="explain" id="explain"></div>
+  </div>
+
+  <div class="card result" id="result">
+    <h2>結果発表</h2>
+    <p id="resultText"></p>
+    <button class="restart" onclick="restartQuiz()">もう一度遊ぶ</button>
+  </div>
+</div>
+
+<footer>タイピング感覚・文章量感覚を鍛えるミニクイズ</footer>
+
+<script>
+const allQuestions = [
+{q:"この文章を普通の速度で打つなら何秒くらい？",s:"今日は朝からコーヒーを飲んで、ゆっくり作業を始めました。",c:["5秒","12秒","28秒","45秒"],a:1,e:"ひらがな・漢字混じりで約30文字。普通速度なら10〜15秒前後が目安です。"},
+{q:"短いあいさつ文。何秒くらい？",s:"おはようございます。今日もよろしくお願いします。",c:["3秒","9秒","22秒","40秒"],a:1,e:"短めですが変換もあるため、8〜10秒程度が自然です。"},
+{q:"英数字が混じる文章。何秒くらい？",s:"IDはA39Bです。確認後、Excelに入力してください。",c:["6秒","15秒","30秒","50秒"],a:1,e:"英数字と日本語が混ざるため少し遅くなり、15秒前後が目安です。"},
+{q:"かなり短い文。何秒くらい？",s:"了解しました。",c:["2秒","10秒","20秒","35秒"],a:0,e:"短文なので2〜4秒程度で入力できます。"},
+{q:"少し長めの説明文。何秒くらい？",s:"この資料は明日の会議で使うため、今日中に内容を確認しておいてください。",c:["8秒","20秒","45秒","70秒"],a:1,e:"約35〜40文字。普通速度なら20秒前後です。"},
+{q:"記号が多い文章。何秒くらい？",s:"売上は前年比+12.5%、利益率は-3.2%でした。",c:["7秒","18秒","36秒","55秒"],a:1,e:"数字・記号・%があるため、日本語だけより時間がかかります。"},
+{q:"かな入力しやすい文章。何秒くらい？",s:"猫が窓辺で日向ぼっこをしています。",c:["4秒","10秒","25秒","45秒"],a:1,e:"文章は短めなので、10秒前後が目安です。"},
+{q:"長い依頼文。何秒くらい？",s:"お手数ですが、修正が完了しましたら再度メールでご連絡いただけますでしょうか。",c:["10秒","25秒","55秒","90秒"],a:1,e:"丁寧語が多く長めなので、25秒前後が妥当です。"},
+{q:"英単語が混じる文章。何秒くらい？",s:"ChatGPTを使ってブログ記事の構成を作成しました。",c:["6秒","14秒","30秒","60秒"],a:1,e:"英字入力への切り替え感覚が入り、14秒前後が目安です。"},
+{q:"非常に短い返答。何秒くらい？",s:"確認します。",c:["2秒","8秒","18秒","30秒"],a:0,e:"5文字程度なので2〜3秒で打てます。"},
+
+{q:"漢字が多い文章。何秒くらい？",s:"経費精算の申請期限は今月末までとなっています。",c:["7秒","16秒","35秒","60秒"],a:1,e:"漢字変換が必要な語が多く、16秒前後が目安です。"},
+{q:"住所っぽい文章。何秒くらい？",s:"東京都千代田区丸の内一丁目まで配送をお願いします。",c:["8秒","18秒","40秒","75秒"],a:1,e:"地名は変換確認が必要なので少し時間がかかります。"},
+{q:"数字が多い文章。何秒くらい？",s:"2026年5月25日までに3件の資料を提出してください。",c:["7秒","17秒","35秒","65秒"],a:1,e:"数字入力が多いので17秒前後が自然です。"},
+{q:"メール件名風の文。何秒くらい？",s:"【重要】請求書送付のお願い",c:["3秒","9秒","20秒","38秒"],a:1,e:"記号と漢字があるため、短くても9秒前後です。"},
+{q:"短い英語文。何秒くらい？",s:"Please check the attached file.",c:["4秒","9秒","22秒","40秒"],a:1,e:"英語に慣れていれば9秒前後。日本語入力中なら少し手間です。"},
+{q:"かなり長い文章。何秒くらい？",s:"本日はお忙しいところお時間をいただき、誠にありがとうございました。今後ともよろしくお願いいたします。",c:["15秒","35秒","70秒","110秒"],a:1,e:"長めの丁寧文なので、35秒前後が目安です。"},
+{q:"カタカナ語が多い文章。何秒くらい？",s:"マーケティングチームでキャンペーンのスケジュールを確認します。",c:["8秒","20秒","42秒","80秒"],a:1,e:"カタカナ語は長くなりやすいため20秒前後です。"},
+{q:"記号とカッコがある文。何秒くらい？",s:"次回の予定は「水曜日（15:00）」です。",c:["6秒","16秒","35秒","55秒"],a:1,e:"カッコや記号入力があるため16秒前後です。"},
+{q:"簡単な短文。何秒くらい？",s:"雨が降ってきました。",c:["3秒","9秒","21秒","40秒"],a:1,e:"短文ですが変換込みで7〜9秒程度です。"},
+{q:"URL風の文字列。何秒くらい？",s:"https://example.com/login",c:["5秒","14秒","32秒","60秒"],a:1,e:"英字・記号・スラッシュが多く、意外と時間がかかります。"},
+
+{q:"やや複雑な仕事文。何秒くらい？",s:"売上データを確認し、前月比と前年比をそれぞれ表にまとめてください。",c:["10秒","24秒","50秒","85秒"],a:1,e:"仕事系の語句と漢字変換が多く、24秒前後が目安です。"},
+{q:"短いメモ文。何秒くらい？",s:"牛乳、卵、パンを買う。",c:["3秒","8秒","18秒","32秒"],a:1,e:"読点がありつつ短いので8秒前後です。"},
+{q:"長いカタカナ語入り。何秒くらい？",s:"クラウドサービスのセキュリティ設定を再確認してください。",c:["8秒","20秒","45秒","75秒"],a:1,e:"カタカナと漢字の混在で20秒前後です。"},
+{q:"かなだけに近い文。何秒くらい？",s:"きょうはとてもいいてんきです。",c:["4秒","8秒","20秒","35秒"],a:1,e:"変換が少ないので8秒前後で打ちやすいです。"},
+{q:"専門用語が入る文。何秒くらい？",s:"コンバージョン率とクリック率を比較して改善案を出します。",c:["9秒","22秒","48秒","90秒"],a:1,e:"専門用語とカタカナが多いため22秒前後です。"},
+{q:"短い確認文。何秒くらい？",s:"後ほど確認して返信します。",c:["4秒","10秒","25秒","45秒"],a:1,e:"短めのビジネス文なので10秒前後です。"},
+{q:"数字と単位がある文。何秒くらい？",s:"ファイルサイズは約128MBで、保存先はDドライブです。",c:["8秒","19秒","42秒","70秒"],a:1,e:"英字・数字・単位が混ざるため19秒前後です。"},
+{q:"やや長い日常文。何秒くらい？",s:"駅前のカフェで待ち合わせをしてから、映画館に向かう予定です。",c:["9秒","21秒","48秒","82秒"],a:1,e:"約30文字以上あるため20秒前後が自然です。"},
+{q:"入力しにくい記号文。何秒くらい？",s:"A1:B10の範囲に=SUM(A1:A10)を入力します。",c:["9秒","24秒","55秒","95秒"],a:1,e:"Excel式・記号・英数字が混ざるので24秒前後かかります。"},
+{q:"かなり短い単語。何秒くらい？",s:"ありがとう",c:["1秒","5秒","15秒","30秒"],a:0,e:"ひらがな5文字なので1〜2秒でも入力可能です。"},
+
+{q:"長い説明文。何秒くらい？",s:"画面右上の保存ボタンをクリックして、変更内容が反映されているか確認してください。",c:["12秒","28秒","60秒","100秒"],a:1,e:"操作説明文で長めなので28秒前後です。"},
+{q:"英語と数字が混ざるID文。何秒くらい？",s:"User IDはTKZ-5829です。",c:["5秒","13秒","30秒","55秒"],a:1,e:"短いですが英字・ハイフン・数字があり13秒前後です。"},
+{q:"変換が簡単な文。何秒くらい？",s:"今日は早めに寝ます。",c:["3秒","8秒","18秒","35秒"],a:1,e:"短く簡単なので8秒前後が目安です。"},
+{q:"漢字変換が多い長文。何秒くらい？",s:"申請内容に不備がある場合は、担当部署から個別に連絡があります。",c:["10秒","25秒","55秒","90秒"],a:1,e:"漢字語が多く、25秒前後が妥当です。"},
+{q:"短いコード風入力。何秒くらい？",s:"const score = 100;",c:["4秒","11秒","26秒","48秒"],a:1,e:"英字・空白・記号が混ざるので11秒前後です。"},
+{q:"会話文。何秒くらい？",s:"「明日の集合時間は何時ですか？」",c:["5秒","13秒","30秒","55秒"],a:1,e:"カギカッコと疑問符があるため13秒前後です。"},
+{q:"長めのメール文。何秒くらい？",s:"添付ファイルをご確認いただき、問題がなければ承認をお願いいたします。",c:["10秒","26秒","58秒","95秒"],a:1,e:"丁寧語と漢字変換が多く26秒前後です。"},
+{q:"単純な数字列。何秒くらい？",s:"1234567890",c:["2秒","7秒","18秒","35秒"],a:0,e:"数字列だけなら2〜4秒ほどです。"},
+{q:"少し難しい日本語文。何秒くらい？",s:"優先順位を整理し、緊急度の高いタスクから順番に対応します。",c:["9秒","23秒","50秒","86秒"],a:1,e:"熟語が多めで23秒前後です。"},
+{q:"とても長い文。何秒くらい？",s:"今回の改善では、読み込み速度の向上だけでなく、スマートフォンでの操作性も重視しています。",c:["15秒","34秒","75秒","120秒"],a:1,e:"長文かつ漢字・カタカナが多いため34秒前後です。"}
+];
+
+let questions=[],current=0,score=0,locked=false;
+const total=30;
+
+function shuffle(arr){return arr.sort(()=>Math.random()-0.5)}
+
+function startQuiz(){
+  questions=shuffle([...allQuestions]).slice(0,total);
+  current=0;score=0;locked=false;
+  document.getElementById("quizCard").style.display="block";
+  document.getElementById("result").style.display="none";
+  showQuestion();
+}
+
+function showQuestion(){
+  locked=false;
+  const q=questions[current];
+  document.getElementById("count").textContent=`${current+1} / ${total}`;
+  document.getElementById("score").textContent=`正解 ${score}`;
+  document.getElementById("bar").style.width=`${(current/total)*100}%`;
+  document.getElementById("question").textContent=q.q;
+  document.getElementById("sample").textContent=q.s;
+  document.getElementById("explain").style.display="none";
+
+  const choices=document.getElementById("choices");
+  choices.innerHTML="";
+  q.c.forEach((text,i)=>{
+    const btn=document.createElement("button");
+    btn.className="choice";
+    btn.textContent=text;
+    btn.onclick=()=>answer(i);
+    choices.appendChild(btn);
+  });
+}
+
+function answer(i){
+  if(locked)return;
+  locked=true;
+  const q=questions[current];
+  const buttons=document.querySelectorAll(".choice");
+
+  buttons.forEach((btn,idx)=>{
+    btn.disabled=true;
+    if(idx===q.a)btn.classList.add("correct");
+    if(idx===i&&idx!==q.a)btn.classList.add("wrong");
+  });
+
+  if(i===q.a)score++;
+
+  const ex=document.getElementById("explain");
+  ex.style.display="block";
+  ex.textContent=q.e;
+
+  setTimeout(()=>{
+    current++;
+    if(current<total)showQuestion();
+    else showResult();
+  },1300);
+}
+
+function showResult(){
+  document.getElementById("quizCard").style.display="none";
+  document.getElementById("result").style.display="block";
+
+  let msg="";
+  if(score>=27)msg="すごい！文章量と入力難易度をかなり正確に読めています。";
+  else if(score>=22)msg="かなり優秀！タイピング感覚がしっかりあります。";
+  else if(score>=15)msg="平均レベル。記号や英数字入りの文章を意識すると伸びます。";
+  else msg="まだ伸びしろあり。短文・長文・記号入りで感覚を鍛えましょう。";
+
+  document.getElementById("resultText").innerHTML=
+    `スコアは <strong>${score} / ${total}</strong> です。<br><br>${msg}`;
+}
+
+function restartQuiz(){startQuiz()}
+startQuiz();
+</script>
+
+</body>
+</html>
